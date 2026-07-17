@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header>
+    <h2>AI Financial Assistant</h2>
+</header>
+
+<div class="form-card" style="display: flex; flex-direction: column; height: calc(100vh - 180px); max-width: 700px; margin: 0 auto 24px;">
+    <div class="chat-history" id="chatHistory" style="flex: 1; overflow-y: auto; padding: 8px;">
+        <div class="chat-bubble ai">Hello! I'm your SpendSmart AI assistant. Ask me anything about your spending habits, budget suggestions, or financial insights.</div>
+    </div>
+    
+    <div class="chat-input" style="display: flex; gap: 8px; padding: 8px 0;">
+        <input type="text" id="chatMessageInput" placeholder="Ask about your spending..." style="flex-grow: 1; margin-bottom: 0;">
+        <button class="btn btn-primary" onclick="sendChatMessage()" style="padding: 0 16px;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+        </button>
+    </div>
+</div>
+
+<script>
+async function sendChatMessage() {
+    const input = document.getElementById('chatMessageInput');
+    const history = document.getElementById('chatHistory');
+    const message = input.value.trim();
+    if (!message) return;
+    
+    const userBubble = document.createElement('div');
+    userBubble.className = 'chat-bubble user';
+    userBubble.textContent = message;
+    history.appendChild(userBubble);
+    input.value = '';
+    history.scrollTop = history.scrollHeight;
+    
+    const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ history: [{ role: 'user', content: message }] })
+    });
+    const data = await response.json();
+    
+    const aiBubble = document.createElement('div');
+    aiBubble.className = 'chat-bubble ai';
+    aiBubble.textContent = data.response || "Sorry, I couldn't understand that.";
+    history.appendChild(aiBubble);
+    history.scrollTop = history.scrollHeight;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const chatInput = document.getElementById('chatMessageInput');
+    if (chatInput) {
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendChatMessage();
+        });
+    }
+});
+</script>
+{% endblock %}

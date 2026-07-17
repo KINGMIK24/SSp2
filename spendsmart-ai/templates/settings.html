@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block nav_settings %}active{% endblock %}
+
+{% block content %}
+<header>
+    <h2>Settings</h2>
+</header>
+
+<div class="form-card" style="max-width: 500px;">
+    <h3 style="margin-bottom: 16px;">Profile & Mode</h3>
+    
+    <div class="form-group">
+        <label>Your name</label>
+        <input type="text" id="settingsName" placeholder="Enter your name">
+    </div>
+    
+    <div class="form-group">
+        <label>Mode</label>
+        <div style="display: flex; gap: 8px;">
+            <button type="button" id="settingsModePersonal" class="btn btn-secondary active-toggle" onclick="setSettingsMode('personal')" style="flex: 1;">Personal</button>
+            <button type="button" id="settingsModeTeam" class="btn btn-secondary" onclick="setSettingsMode('team')" style="flex: 1;">Team / Trip</button>
+        </div>
+        <input type="hidden" id="settingsMode" value="personal">
+    </div>
+    
+    <button class="btn btn-primary" style="width: 100%; margin-top: 8px;" onclick="saveSettings()">Save changes</button>
+    
+    <hr style="border: none; border-top: 1px solid var(--border-soft); margin: 24px 0;">
+    
+    <h3 style="margin-bottom: 16px;">Appearance</h3>
+    <div class="form-group">
+        <label>Theme</label>
+        <div style="display: flex; gap: 8px;">
+            <button type="button" id="themeLight" class="btn btn-secondary active-toggle" onclick="setTheme('light')" style="flex: 1;">Light</button>
+            <button type="button" id="themeDark" class="btn btn-secondary" onclick="setTheme('dark')" style="flex: 1;">Dark</button>
+        </div>
+        <input type="hidden" id="themeMode" value="light">
+    </div>
+    
+    <hr style="border: none; border-top: 1px solid var(--border-soft); margin: 24px 0;">
+    
+    <h3 style="margin-bottom: 16px;">Active Trip</h3>
+    <div id="activeTripInfo">
+        <p style="color: var(--slate);">No active trip.</p>
+    </div>
+    
+    <hr style="border: none; border-top: 1px solid var(--border-soft); margin: 24px 0;">
+    
+    <button class="btn btn-destructive" style="width: 100%; margin-bottom: 8px;" onclick="clearSession()">Reset session</button>
+    <button class="btn btn-destructive" style="width: 100%;" onclick="resetAllData()">Reset all data</button>
+</div>
+
+<script>
+let currentMode = 'personal';
+let currentTheme = 'light';
+
+async function loadSettings() {
+    const session = await api('/api/session');
+    document.getElementById('settingsName').value = session.name || '';
+    currentMode = session.mode || 'personal';
+    document.getElementById('settingsMode').value = currentMode;
+    document.getElementById('settingsModePersonal').classList.toggle('active-toggle', currentMode === 'personal');
+    document.getElementById('settingsModeTeam').classList.toggle('active-toggle', currentMode === 'team');
+    
+    const groups = await api('/api/groups');
+    const activeGroup = groups.find(g => g.id === session.active_group_id);
+    const tripInfo = document.getElementById('activeTripInfo');
+    if (activeGroup) {
+        tripInfo.innerHTML = `<strong>${activeGroup.name}</strong><br><span style="color: var(--slate);">Budget: ₹${parseFloat(activeGroup.expected_budget).toFixed(2)}</span>`;
+    } else {
+        tripInfo.innerHTML = '<p style="color: var(--slate);">No active trip.</p>';
+    }
+    
+    currentTheme = localStorage.getItem('theme') || 'light';
+    document.getElementById('themeMode').value = currentTheme;
+    document.getElementById('themeLight').classList.toggle('active-toggle', currentTheme === 'light');
+    document.getElementById('themeDark').classList.toggle('active-toggle', currentTheme === 'dark');
+    applyTheme(currentTheme);
+}
+
+function setSettingsMode(mode) {
+    currentMode = mode;
+    document.getElementById('settingsMode').value = mode;
+    document.getElementById('settingsModePersonal').classList.toggle('active-toggle', mode === 'personal');
+    document.getElementById('settingsModeTeam').classList.toggle('active-toggle', mode === 'team');
+}
+
+function setTheme(theme) {
+    currentTheme = theme;
+    document.getElementById('themeMode').value = theme;
+    document.getElementById('themeLight').classList.toggle('active-toggle', theme === 'light');
+    document.getElementById('themeDark').classList.toggle('active-toggle', theme === 'dark');
+    applyTheme(theme);
+    localStorage.setItem('theme', theme);
+}
+
+function applyTheme(theme) {
+    if (theme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+        document.documentElement.removeAttribute('data-theme');
+    }
+}
+
+async function saveSettings() {
+    const name = document.getElementById('settingsName').value.trim();
+    const mode = document.getElementById('settingsMode').value;
+    
+    await api('/api/session', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ name, mode })
+    });
+    
+    alert('Settings saved!');
+    window.location.href = mode === 'team' ? '/dashboard/team' : '/dashboard/personal';
+}
+
+async function clearSession() {
+    if (confirm('Clear all session data and return to entry screen?')) {
+        await api('/api/session', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({})
+        });
+        window.location.href = '/';
+    }
+}
+
+async function resetAllData() {
+    if (confirm('This will delete ALL expenses, bills, goals, and trips. Are you sure?')) {
+        await api('/api/reset-data', { method: 'POST' });
+        alert('All data has been reset.');
+        window.location.href = '/';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadSettings);
+</script>
+{% endblock %}

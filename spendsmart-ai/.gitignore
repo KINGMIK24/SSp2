@@ -1,0 +1,23 @@
+# Environment variables
+.env
+
+# Database
+*.db
+
+# Receipt images
+data/receipts/*
+!data/receipts/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block nav_add %}active{% endblock %}
+
+{% block content %}
+<header>
+    <h2>Add Transaction</h2>
+</header>
+
+<div style="display: flex; gap: 16px; margin-bottom: 24px; justify-content: center; flex-wrap: wrap;">
+    <button class="btn btn-secondary" onclick="switchTab('manual')">Manual</button>
+    <button class="btn btn-secondary" onclick="switchTab('photo')">Photo</button>
+    <button class="btn btn-secondary" onclick="switchTab('voice')">Voice</button>
+    <button class="btn btn-secondary" onclick="switchTab('batch')">Batch</button>
+</div>
+
+<div class="form-card" id="manualTab">
+    <div style="display: flex; gap: 8px; margin-bottom: 16px; justify-content: center;">
+        <button type="button" class="btn btn-secondary" id="expenseToggle" onclick="setTransactionType('expense')" style="flex: 1;">Expense</button>
+        <button type="button" class="btn btn-secondary" id="incomeToggle" onclick="setTransactionType('income')" style="flex: 1;">Income</button>
+    </div>
+    <form id="manualForm" onsubmit="saveManualExpense(event)">
+        <div class="form-group">
+            <label>Amount</label>
+            <input type="number" id="manualAmount" placeholder="450" required step="0.01">
+        </div>
+        <div class="form-group">
+            <label>Merchant/Source</label>
+            <input type="text" id="manualMerchant" placeholder="Starbucks / Company Name" required>
+        </div>
+        <div class="form-group">
+            <label>Category</label>
+            <input type="text" id="manualCategory" placeholder="Food & Drink" list="categoriesList" required>
+            <datalist id="categoriesList">
+                <option value="Food & Drink">
+                <option value="Groceries">
+                <option value="Transport">
+                <option value="Shopping">
+                <option value="Utilities">
+                <option value="Salary">
+                <option value="Freelance">
+                <option value="Gift">
+                <option value="Refund">
+            </datalist>
+        </div>
+        <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="manualDate" required>
+        </div>
+        <div class="form-group">
+            <label>Payment Method</label>
+            <div style="display: flex; gap: 8px;">
+                <button type="button" id="methodCash" class="btn btn-secondary" onclick="setPaymentMethod('cash')" style="flex: 1;">Cash</button>
+                <button type="button" id="methodUpi" class="btn btn-secondary active-toggle" onclick="setPaymentMethod('upi')" style="flex: 1;">UPI/Digital</button>
+            </div>
+            <input type="hidden" id="manualPaymentMethod" value="upi">
+        </div>
+        <div class="form-group">
+            <label>Notes (optional)</label>
+            <input type="text" id="manualNotes">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Save transaction</button>
+    </form>
+</div>
+
+<div class="form-card" id="photoTab" style="display: none; text-align: center;">
+    <div class="file-upload" onclick="document.getElementById('receiptInput').click()">
+        <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="color: var(--slate); margin-bottom: 16px;"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+        <h3>Take a photo or upload a receipt</h3>
+    </div>
+    <input type="file" id="receiptInput" accept="image/*" capture="environment" style="display: none;" onchange="handleReceiptUpload(event)">
+    <div id="photoLoading" style="display: none; color: var(--slate);">Reading your receipt…</div>
+</div>
+
+<div class="form-card" id="voiceTab" style="display: none; text-align: center;">
+    <button class="voice-btn" id="voiceBtn" onclick="startVoiceEntry()">
+        <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
+    </button>
+    <h3 id="voiceStatus">Tap to speak</h3>
+    <p id="voiceHeard" style="margin-top: 16px; color: var(--slate); font-style: italic;"></p>
+</div>
+
+<div class="form-card" id="batchTab" style="display: none; text-align: center;">
+    <div class="file-upload" onclick="document.getElementById('batchInput').click()">
+        <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="color: var(--slate); margin-bottom: 16px;"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"></path></svg>
+        <h3>Upload multiple receipts</h3>
+    </div>
+    <input type="file" id="batchInput" accept="image/*" multiple style="display: none;" onchange="handleBatchUpload(event)">
+    <div id="batchLoading" style="display: none; color: var(--slate);">Reading your receipts…</div>
+    <div id="batchResults" style="display: none; margin-top: 16px; text-align: left;">
+        <h4>Batch Results:</h4>
+        <ul id="batchResultsList" style="list-style-type: none; padding: 0; margin-top: 8px;"></ul>
+        <button class="btn btn-primary" style="width: 100%; margin-top: 16px;" onclick="saveBatchExpenses()">Save All</button>
+    </div>
+</div>
+
+<!-- Confirmation Screen (reused for photo & voice) -->
+<div class="form-card reveal-card" id="confirmScreen" style="display: none; margin-top: 24px;">
+    <h3 style="margin-bottom: 16px;">Confirm Transaction</h3>
+    <form id="confirmForm" onsubmit="saveConfirmedExpense(event)">
+        <input type="hidden" id="confirmSource">
+        <input type="hidden" id="confirmImage">
+        <input type="hidden" id="confirmType" value="expense">
+        <div class="form-group">
+            <label>Amount</label>
+            <input type="number" id="confirmAmount" required step="0.01">
+        </div>
+        <div class="form-group">
+            <label>Merchant/Source</label>
+            <input type="text" id="confirmMerchant" required>
+        </div>
+        <div class="form-group">
+            <label>Category</label>
+            <input type="text" id="confirmCategory" required>
+        </div>
+        <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="confirmDate" required>
+        </div>
+        <div class="form-group">
+            <label>Payment Method</label>
+            <div style="display: flex; gap: 8px;">
+                <button type="button" id="confirmMethodCash" class="btn btn-secondary" onclick="setConfirmPaymentMethod('cash')" style="flex: 1;">Cash</button>
+                <button type="button" id="confirmMethodUpi" class="btn btn-secondary active-toggle" onclick="setConfirmPaymentMethod('upi')" style="flex: 1;">UPI/Digital</button>
+            </div>
+            <input type="hidden" id="confirmPaymentMethod" value="upi">
+        </div>
+        <div class="form-group">
+            <label>Notes</label>
+            <input type="text" id="confirmNotes">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Save transaction</button>
+    </form>
+</div>
+
+<script>
+    document.getElementById('manualDate').valueAsDate = new Date();
+    let transactionType = 'expense';
+    
+    function setTransactionType(type) {
+        transactionType = type;
+        document.getElementById('expenseToggle').classList.toggle('active-toggle', type === 'expense');
+        document.getElementById('incomeToggle').classList.toggle('active-toggle', type === 'income');
+    }
+    
+    function setPaymentMethod(method) {
+        document.getElementById('manualPaymentMethod').value = method;
+        document.getElementById('methodCash').classList.toggle('active-toggle', method === 'cash');
+        document.getElementById('methodUpi').classList.toggle('active-toggle', method === 'upi');
+    }
+</script>
+{% endblock %}

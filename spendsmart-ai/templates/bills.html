@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block nav_bills %}active{% endblock %}
+
+{% block content %}
+<header>
+    <h2>Bills & Subscriptions</h2>
+    <button class="btn btn-primary" onclick="openAddBillModal()">Add Bill</button>
+</header>
+
+<div id="billsList" style="margin-top: 24px;">
+    <!-- Populated via JS -->
+</div>
+
+<div id="billsEmpty" class="empty-state" style="display: none;">
+    <h3>No bills yet.</h3>
+    <p>Add recurring bills to track your subscriptions and regular payments.</p>
+</div>
+
+<!-- Add/Edit Bill Modal -->
+<div id="billModal" class="modal-overlay" style="display: none;" onclick="this.style.display='none'">
+    <div class="form-card reveal-card" style="width: 90%; max-width: 400px; padding: 24px;" onclick="event.stopPropagation()">
+        <h3 style="margin-bottom: 16px;" id="billModalTitle">Add Bill</h3>
+        <form id="billForm" onsubmit="saveBill(event)">
+            <input type="hidden" id="billId">
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" id="billName" placeholder="Netflix" required>
+            </div>
+            <div class="form-group">
+                <label>Amount</label>
+                <input type="number" id="billAmount" placeholder="649" required step="0.01">
+            </div>
+            <div class="form-group">
+                <label>Category</label>
+                <input type="text" id="billCategory" placeholder="Subscriptions" list="billCategoriesList" required>
+                <datalist id="billCategoriesList">
+                    <option value="Subscriptions">
+                    <option value="Utilities">
+                    <option value="Rent">
+                    <option value="Insurance">
+                </datalist>
+            </div>
+            <div class="form-group">
+                <label>Payment Method</label>
+                <select id="billPaymentMethod" required>
+                    <option value="upi">UPI/Digital</option>
+                    <option value="cash">Cash</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Due Day (1-31)</label>
+                <input type="number" id="billDueDay" placeholder="5" required min="1" max="31">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Save Bill</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

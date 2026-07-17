@@ -1,0 +1,55 @@
+ This is an UPDATE to the existing Flask app. Do not touch existing styling — the app's visual design is already finished. Do not restyle any existing component while implementing this; only add the new markup/logic below and let it inherit the current design system (existing CSS variables, fonts, colors, card/button styles already in style.css).
+
+Do not change: existing routes' behavior, data/expenses.json structure, the 4 add-expense methods' existing logic, the 8 charts, or the onboarding flow.
+
+
+Feature 1: Full AI Chat page (not just the floating bubble)
+
+Currently there's only a floating chat icon (bottom-right) with no real interface behind it. Build it out into an actual usable chat.
+
+Backend
+
+
+Confirm/implement POST /api/chat in app.py if not already fully wired:
+
+Accepts { "message": "user question", "history": [...] }
+Loads relevant data from data/expenses.json (recent expenses, category totals, month-over-month comparison — whatever's cheap to compute) and injects it into the system prompt sent to Groq (llama3-8b-8192 or whichever text model is already configured)
+System prompt should instruct the model to answer using only the injected expense data, cite real numbers from it, and say when it doesn't have enough data rather than guessing
+Returns { "reply": "..." }
+Wrap in try/except — on failure return a plain fallback message, never a raw exception
+
+
+
+
+
+Frontend
+
+
+New route/template: templates/chat.html, or a chat panel that expands from the existing floating bubble into a full-height side panel/modal — pick whichever fits the current layout better (if the app is a single-page dashboard with JS-driven view switching, do it as a panel; if it uses server-rendered pages per route, give it its own /chat page)
+Add Chat as a new item alongside Dashboard / Add / Archive in the sidebar (and in the mobile bottom nav if the app has one) — do not leave it only accessible via the floating bubble
+Chat UI needs:
+
+Scrollable message history (user messages and AI replies visually distinct — reuse whatever bubble/card styling already exists elsewhere in the app rather than inventing new styles)
+Text input + send button at the bottom
+Empty state on first open: a prompt inviting the user to ask about their spending, with 2-3 tappable suggested questions (e.g. "How much did I spend on food this month?", "Where can I cut back?") that populate the input and send when tapped
+Loading indicator while waiting for the Groq response (typing indicator or simple "thinking" state)
+Keep conversation history in client-side JS state for the session — no need to persist chat history to expenses.json or a new file unless you want it to survive a refresh, in which case store it separately, not mixed into expense records
+
+
+
+
+
+
+Feature 2: Sidebar "Add" dropdown
+
+Currently the sidebar has a flat "Add" link that goes to /add, and the four entry methods (Manual/Photo/Voice/Batch) are pill-tabs inside that page. Add a dropdown under the sidebar's "Add" item so each method is reachable directly from the sidebar, without removing the in-page tabs (keep both — sidebar dropdown for quick access, in-page tabs still work for switching once you're already on the page).
+
+Implementation
+
+
+Make the sidebar "Add" item expandable: clicking/tapping it toggles a nested list of 4 sub-items (Manual, Photo, Voice, Batch) directly beneath it, indented, using a chevron icon that rotates on expand/collapse
+Each sub-item links to /add with a query param or hash indicating which tab should be active on load, e.g. /add?method=photo — on page load, read that param and pre-select the corresponding pill tab instead of defaulting to Manual
+Keep the existing pill-tab switching logic on the Add page working exactly as it does now for when a user navigates there directly or switches tabs after arriving
+Sidebar "Add" item itself (the parent) should still navigate to /add (defaulting to Manual) if clicked directly, not just toggle the dropdown — standard pattern: label click navigates, a small chevron/arrow specifically toggles the sublist
+Persist expand/collapse state isn't necessary — fine for it to reset closed on page load
+Mobile: if the bottom nav also has an Add/FAB entry point, decide whether it needs the same submenu (a small popover/sheet listing the 4 methods) or whether tapping it can just go straight to /add — for a same-day update, the simpler option (FAB still goes straight to /add, only the sidebar gets the dropdown) is fine unless you want full parity now

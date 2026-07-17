@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block nav_add %}active{% endblock %}
+
+{% block content %}
+<header>
+    <h2>Team Expenses</h2>
+    <div>
+        <button class="btn btn-secondary" onclick="openMemberModal()">Add Member</button>
+    </div>
+</header>
+
+<!-- Team Members Section -->
+<div class="form-card" style="margin-bottom: 24px;">
+    <h3 style="margin-bottom: 4px;">Team Members</h3>
+    <p style="color: var(--slate); margin-bottom: 16px; font-size: 14px;">Add everyone in this trip & their position</p>
+    
+    <div class="data-table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Member</th>
+                    <th>Position</th>
+                    <th>Contact</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="membersTable">
+                <!-- Populated via JS -->
+            </tbody>
+        </table>
+    </div>
+    <div id="membersEmpty" class="empty-state" style="display: none;">
+        <h3>No team members added yet.</h3>
+    </div>
+</div>
+
+<!-- Add Expense Section -->
+<div class="form-card">
+    <h3 style="margin-bottom: 4px;">Add Expense</h3>
+    <p style="color: var(--slate); margin-bottom: 16px; font-size: 14px;">Log every spend – cash or UPI</p>
+    
+    <form id="teamExpenseForm" onsubmit="saveTeamExpense(event)">
+        <div class="form-group">
+            <label>Amount (₹)</label>
+            <input type="number" id="teamAmount" placeholder="450" required step="0.01">
+        </div>
+        <div class="form-group">
+            <label>Category</label>
+            <input type="text" id="teamCategory" placeholder="Food & Drink" list="categoriesList" required>
+            <datalist id="categoriesList">
+                <option value="Food & Drink">
+                <option value="Groceries">
+                <option value="Transport">
+                <option value="Shopping">
+                <option value="Utilities">
+            </datalist>
+        </div>
+        <div class="form-group">
+            <label>Payment Mode</label>
+            <div style="display: flex; gap: 8px;">
+                <button type="button" id="teamMethodCash" class="btn btn-secondary" onclick="setTeamPaymentMethod('cash')" style="flex: 1;">Cash</button>
+                <button type="button" id="teamMethodUpi" class="btn btn-secondary active-toggle" onclick="setTeamPaymentMethod('upi')" style="flex: 1;">UPI/Digital</button>
+            </div>
+            <input type="hidden" id="teamPaymentMethod" value="upi">
+        </div>
+        <div class="form-group">
+            <label>Who spent?</label>
+            <select id="teamSpentBy" required>
+                <option value="">Select member</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Date</label>
+            <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                <button type="button" class="btn btn-secondary active-toggle" id="dateNowBtn" onclick="setDateOption('now')" style="flex: 1;">Now</button>
+                <button type="button" class="btn btn-secondary" id="dateCustomBtn" onclick="setDateOption('custom')" style="flex: 1;">Custom date</button>
+            </div>
+            <input type="date" id="teamDate" style="display: none;">
+        </div>
+        <div class="form-group">
+            <label>Short note (optional)</label>
+            <input type="text" id="teamNotes" placeholder="E.g. fries, auto, movie...">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Add expense</button>
+    </form>
+</div>
+
+<!-- Add Member Modal -->
+<div id="memberModal" class="modal-overlay" style="display: none;" onclick="this.style.display='none'">
+    <div class="form-card reveal-card" style="width: 90%; max-width: 400px; padding: 24px;" onclick="event.stopPropagation()">
+        <h3 style="margin-bottom: 16px;">Add Member</h3>
+        <form id="memberForm" onsubmit="addMember(event)">
+            <div class="form-group">
+                <label>Member name</label>
+                <input type="text" id="memberName" placeholder="Eg. Rahul, Sanjay" required>
+            </div>
+            <div class="form-group">
+                <label>Position</label>
+                <input type="text" id="memberPosition" placeholder="Eg. Leader, Finance, Camera">
+            </div>
+            <div class="form-group">
+                <label>Contact</label>
+                <input type="text" id="memberContact" placeholder="Eg. 98765 43210">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Add member</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

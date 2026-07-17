@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpendSmart AI</title>
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme');
+            if (theme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="circle-badge">S</div>
+                SpendSmart AI
+            </div>
+            
+            <ul class="nav-menu">
+                <a href="/" class="nav-item {% block nav_dashboard %}{% endblock %}">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                    <span>Dashboard</span>
+                </a>
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <a href="/add" class="nav-item {% block nav_add %}{% endblock %}" style="flex-grow: 1; margin-bottom: 0;">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        <span>Add</span>
+                    </a>
+                    <button id="addDropdownToggle" style="background: none; border: none; padding: 12px; cursor: pointer; color: var(--ink);">
+                        <svg id="addDropdownChevron" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="transition: transform 0.2s;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                </div>
+                <ul id="addDropdownMenu" style="list-style: none; padding-left: 36px; display: none; margin-bottom: 8px;">
+                    <li><a href="/add?method=manual" class="nav-item" style="padding: 8px 12px; font-size: 14px; margin-bottom: 0;">Manual</a></li>
+                    <li><a href="/add?method=photo" class="nav-item" style="padding: 8px 12px; font-size: 14px; margin-bottom: 0;">Photo</a></li>
+                    <li><a href="/add?method=voice" class="nav-item" style="padding: 8px 12px; font-size: 14px; margin-bottom: 0;">Voice</a></li>
+                    <li><a href="/add?method=batch" class="nav-item" style="padding: 8px 12px; font-size: 14px; margin-bottom: 0;">Batch</a></li>
+                </ul>
+                <a href="/archive" class="nav-item {% block nav_archive %}{% endblock %}">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
+                    <span>Archive</span>
+                </a>
+                <a href="/bills" class="nav-item {% block nav_bills %}{% endblock %}">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m5-9V7a2 2 0 00-2-2H9a2 2 0 00-2 2v2m12 0V7a2 2 0 012 2v10a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2h10z"></path></svg>
+                    <span>Bills</span>
+                </a>
+                <a href="/goals" class="nav-item {% block nav_goals %}{% endblock %}">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4A3.001 3.001 0 114 10.165 4A3.001 3.001 0 1114 4M12 21a9 9 0 009-9V5a2 2 0 00-2-2H5a2 2 0 01-2 2v7a9 9 0 009 9z"></path></svg>
+                    <span>Goals</span>
+                </a>
+                <a href="/chat" class="nav-item {% block nav_chat %}{% endblock %}">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                    <span>Chat</span>
+                </a>
+                <a href="/settings" class="nav-item {% block nav_settings %}{% endblock %}">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    <span>Settings</span>
+                </a>
+            </ul>
+            
+            <div class="expense-groups">
+                <h3>Expense Groups</h3>
+                <div class="group-item"><div class="dot jade"></div> Savings</div>
+                <div class="group-item"><div class="dot amber"></div> Everyday</div>
+                <div class="group-item"><div class="dot red"></div> Overspend Alert</div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- AI Chat Widget -->
+    <div class="chat-widget">
+        <button class="chat-toggle" id="chatToggle" aria-label="Open chat">
+            <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+        </button>
+        <div class="chat-window" id="chatWindow">
+            <div class="chat-header">Ask SpendSmart AI</div>
+            <div class="chat-body" id="chatBody">
+                <div class="chat-bubble ai">Ask me about your spending.</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                    <button class="btn btn-secondary" style="padding: 4px 12px; font-size: 12px;" onclick="document.getElementById('chatInput').value='How much did I spend on food this month?'; sendChat();">How much did I spend on food this month?</button>
+                    <button class="btn btn-secondary" style="padding: 4px 12px; font-size: 12px;" onclick="document.getElementById('chatInput').value='Where can I cut back?'; sendChat();">Where can I cut back?</button>
+                </div>
+            </div>
+            <div class="chat-input">
+                <input type="text" id="chatInput" placeholder="Ask about your spending">
+                <button class="btn btn-primary" onclick="sendChat()" style="padding: 0 16px;">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Action Button (Mobile) -->
+    <a href="/add" class="fab" aria-label="Add Expense">
+        <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+    </a>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav">
+        <a href="/" class="nav-item {% block nav_dashboard_mobile %}{% endblock %}">
+            <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+            <span>Home</span>
+        </a>
+        <a href="/archive" class="nav-item {% block nav_archive_mobile %}{% endblock %}">
+            <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
+            <span>Archive</span>
+        </a>
+        <a href="/chat" class="nav-item {% block nav_chat_mobile %}{% endblock %}">
+            <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+            <span>Chat</span>
+        </a>
+        <a href="/bills" class="nav-item {% block nav_bills_mobile %}{% endblock %}">
+            <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m5-9V7a2 2 0 00-2-2H9a2 2 0 00-2 2v2m12 0V7a2 2 0 012 2v10a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2h10z"></path></svg>
+            <span>Bills</span>
+        </a>
+    </nav>
+
+    <!-- Generic Popup Modal -->
+    <div id="genericPopup" class="modal-overlay" style="display: none; z-index: 3000;">
+        <div class="form-card reveal-card" style="width: 90%; max-width: 400px; padding: 24px; text-align: center; margin-bottom: 0;">
+            <button class="skip-btn" onclick="document.getElementById('genericPopup').style.display='none'">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <div id="genericPopupIcon" style="font-size: 48px; margin-bottom: 16px;"></div>
+            <div id="genericPopupTitle" style="font-family: var(--font-display); font-size: 20px; font-weight: 500; margin-bottom: 8px;"></div>
+            <div id="genericPopupMessage" style="color: var(--slate); margin-bottom: 24px;"></div>
+            <button class="btn btn-primary" style="width: 100%;" onclick="document.getElementById('genericPopup').style.display='none'">OK</button>
+        </div>
+    </div>
+
+    <!-- Expense Confirmation Popup -->
+    <div id="expenseConfirmationModal" class="modal-overlay" style="display: none; z-index: 2000;">
+        <div class="moss-card reveal-card" style="width: 90%; max-width: 400px; padding: 24px; text-align: center; margin-bottom: 0;">
+            <button class="skip-btn" onclick="document.getElementById('expenseConfirmationModal').style.display='none'">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <div style="font-size: 14px; color: rgba(255,255,255,0.8); margin-bottom: 8px;">Expense Saved</div>
+            <div id="popupAmount" style="font-family: var(--font-mono); font-size: 40px; font-weight: 500; margin-bottom: 16px;">$0.00</div>
+            
+            <div style="display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 12px;">
+                <div class="circle-badge" style="width: 24px; height: 24px; font-size: 12px; background: rgba(255,255,255,0.2); color: white;" id="popupCatIcon">C</div>
+                <div id="popupCategory" style="font-size: 15px;">Category</div>
+            </div>
+            
+            <div id="popupDate" style="font-size: 14px; color: rgba(255,255,255,0.8); font-family: var(--font-mono); margin-bottom: 8px;">2024-01-01</div>
+            <div id="popupNotes" style="font-size: 14px; color: rgba(255,255,255,0.8); margin-bottom: 24px; font-style: italic;"></div>
+            
+            <button class="btn btn-secondary" style="background: rgba(255,255,255,0.15); color: white; width: 100%; border: 1px solid rgba(255,255,255,0.2);" onclick="undoExpense()">
+                Undo
+            </button>
+        </div>
+    </div>
+    
+    <!-- Summary Card for Image Sharing -->
+    <div id="summaryCardContainer" style="position: absolute; left: -9999px; top: 0; width: 400px; padding: 24px; background: var(--surface); border-radius: var(--radius-lg);">
+        <div id="summaryCard" class="moss-card" style="margin-bottom: 0;">
+            <div class="moss-card-label">Total Spent</div>
+            <div id="summaryTotal" class="moss-card-value" style="font-size: 36px;">₹0.00</div>
+            <div id="summaryCategories" style="font-size: 14px; opacity: 0.9; margin-top: 8px;">Top: -</div>
+            <div style="margin-top: 24px;">
+                <div style="font-size: 13px; opacity: 0.8;">Estimated Savings</div>
+                <div id="summarySavings" style="font-family: var(--font-mono); font-size: 24px; font-weight: 500;">₹0.00</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Onboarding Container -->
+    <div id="onboardingContainer"></div>
+
+    <script src="/static/script.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

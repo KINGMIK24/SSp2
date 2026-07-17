@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+<header>
+    <div>
+        <select id="tripSwitcher" onchange="switchTrip(this.value)" style="padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); font-family: var(--font-body);">
+            <option value="">Select trip...</option>
+        </select>
+    </div>
+    <div>
+        <button class="btn btn-secondary" id="shareSummaryBtn">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+            Share summary
+        </button>
+    </div>
+</header>
+
+<div class="moss-card">
+    <div class="moss-card-label">Total spent this month</div>
+    <div class="moss-card-value" id="dashboardTotal">₹0.00</div>
+</div>
+
+<div class="grid-cards">
+    <div class="metric-card">
+        <div class="metric-label">Net this month</div>
+        <div class="metric-value" id="dashboardNet">₹0.00</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-label">Saved this month</div>
+        <div class="metric-value" id="dashboardSavings">₹0.00</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-label">Receipts scanned</div>
+        <div class="metric-value" id="dashboardCount">0</div>
+    </div>
+</div>
+
+<div class="grid-cards" style="margin-top: 16px;">
+    <div class="metric-card">
+        <div class="metric-label">Cash Budget</div>
+        <div class="metric-value" id="cashBudgetPercent" style="font-size: 18px;">0%</div>
+        <div style="background: var(--border-soft); border-radius: var(--radius-sm); height: 6px; margin-top: 8px;">
+            <div id="cashBudgetBar" style="background: var(--jade); width: 0%; height: 100%; border-radius: var(--radius-sm);"></div>
+        </div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-label">UPI/Digital Budget</div>
+        <div class="metric-value" id="upiBudgetPercent" style="font-size: 18px;">0%</div>
+        <div style="background: var(--border-soft); border-radius: var(--radius-sm); height: 6px; margin-top: 8px;">
+            <div id="upiBudgetBar" style="background: var(--moss); width: 0%; height: 100%; border-radius: var(--radius-sm);"></div>
+        </div>
+    </div>
+</div>
+
+<h2 style="margin-top: 32px; margin-bottom: 16px;">Spending breakdown</h2>
+
+<div class="charts-grid">
+    <div class="chart-container"><canvas id="pieChart"></canvas></div>
+    <div class="chart-container"><canvas id="barChart"></canvas></div>
+    <div class="chart-container"><canvas id="lineChart"></canvas></div>
+    <div class="chart-container"><canvas id="doughnutChart"></canvas></div>
+    <div class="chart-container"><canvas id="stackedBarChart"></canvas></div>
+    <div class="chart-container"><canvas id="radarChart"></canvas></div>
+    <div class="chart-container"><canvas id="horizontalBarChart"></canvas></div>
+    <div class="chart-container"><canvas id="areaChart"></canvas></div>
+</div>
+
+<h2 style="margin-top: 32px; margin-bottom: 16px;">Per-member breakdown</h2>
+<div class="form-card" style="margin-bottom: 24px;">
+    <div class="chart-container" style="height: 300px;">
+        <canvas id="memberChart"></canvas>
+    </div>
+</div>
+
+<h2 style="margin-top: 32px; margin-bottom: 16px;">Recent Trip Expenses</h2>
+<div id="teamExpensesList" style="margin-bottom: 24px;">
+    <!-- Populated via JS -->
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/charts.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    const session = await api('/api/session');
+    if (!session.active_group_id) {
+        window.location.href = '/trip-setup';
+        return;
+    }
+    
+    const groups = await api('/api/groups');
+    const tripSwitcher = document.getElementById('tripSwitcher');
+    groups.forEach(g => {
+        const option = document.createElement('option');
+        option.value = g.id;
+        option.textContent = g.name;
+        if (g.id === session.active_group_id) option.selected = true;
+        tripSwitcher.appendChild(option);
+    });
+    
+    await loadDashboard();
+    await loadTeamExpenses(session.active_group_id);
+});
+
+async function loadTeamExpenses(groupId) {
+    const summary = await api(`/api/groups/${groupId}/summary`);
+    
+    const labels = summary.members.map(m => m.name);
+    const data = summary.members.map(m => summary.member_spend[m.id] || 0);
+    
+    if (document.getElementById('memberChart')) {
+        new Chart(document.getElementById('memberChart'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Spent by member',
+                    data: data,
+                    backgroundColor: ['#4A5D45', '#1B8A6B', '#C97A2B', '#B23A32', '#6B7280'],
+                    borderRadius: 4
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    }
+    
+    const expenses = await api('/api/expenses');
+    const teamExpenses = expenses.filter(e => e.group_id === groupId).slice(0, 10);
+    const list = document.getElementById('teamExpensesList');
+    list.innerHTML = '';
+    
+    teamExpenses.forEach(exp => {
+        const member = summary.members.find(m => m.id === exp.spent_by);
+        const card = document.createElement('div');
+        card.className = 'form-card';
+        card.style.marginBottom = '12px';
+        card.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <strong>${exp.merchant || 'Team Expense'}</strong>
+                    <p style="color: var(--slate); margin: 4px 0;">${exp.category} ${member ? '• ' + member.name : ''}</p>
+                </div>
+                <div style="font-family: var(--font-mono); font-size: 16px;">₹${parseFloat(exp.amount).toFixed(2)}</div>
+            </div>
+        `;
+        list.appendChild(card);
+    });
+}
+
+window.switchTrip = async function(groupId) {
+    await api('/api/session', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ active_group_id: groupId })
+    });
+    window.location.reload();
+};
+</script>
+{% endblock %}

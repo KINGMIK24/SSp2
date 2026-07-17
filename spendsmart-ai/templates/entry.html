@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpendSmart AI</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="modal-overlay" id="entryModal" style="display: flex;">
+        <div class="onboarding-card reveal-card" style="max-width: 420px; width: 90%;">
+            <h2 style="margin-bottom: 8px;">Welcome to SpendSmart</h2>
+            <p style="color: var(--slate); margin-bottom: 24px;">Enter your name and choose a mode to get started.</p>
+            
+            <form id="entryForm" onsubmit="handleEntry(event)">
+                <div class="form-group">
+                    <label>Your name</label>
+                    <input type="text" id="userName" placeholder="Enter your name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Mode</label>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" id="modePersonal" class="btn btn-secondary active-toggle" onclick="setMode('personal')" style="flex: 1;">Personal</button>
+                        <button type="button" id="modeTeam" class="btn btn-secondary" onclick="setMode('team')" style="flex: 1;">Team / Trip</button>
+                    </div>
+                    <input type="hidden" id="userMode" value="personal">
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Continue</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="tripModal" style="display: none;">
+        <div class="onboarding-card reveal-card" style="max-width: 420px; width: 90%;">
+            <h2 style="margin-bottom: 8px;">Create Your Trip</h2>
+            <p style="color: var(--slate); margin-bottom: 24px;">Set up your trip to start tracking shared expenses.</p>
+            
+            <form id="tripForm" onsubmit="createTrip(event)">
+                <div class="form-group">
+                    <label>Trip name</label>
+                    <input type="text" id="tripName" placeholder="Goa Trip 2026" required>
+                </div>
+                <div class="form-group">
+                    <label>Expected total budget (₹)</label>
+                    <input type="number" id="tripBudget" placeholder="25000" required step="0.01">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Create Trip</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let selectedMode = 'personal';
+        let userName = '';
+        
+        function setMode(mode) {
+            selectedMode = mode;
+            document.getElementById('userMode').value = mode;
+            document.getElementById('modePersonal').classList.toggle('active-toggle', mode === 'personal');
+            document.getElementById('modeTeam').classList.toggle('active-toggle', mode === 'team');
+        }
+        
+        async function handleEntry(e) {
+            e.preventDefault();
+            userName = document.getElementById('userName').value.trim();
+            const mode = document.getElementById('userMode').value;
+            
+            await fetch('/api/session', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ name: userName, mode })
+            });
+            
+            if (mode === 'team') {
+                document.getElementById('entryModal').style.display = 'none';
+                document.getElementById('tripModal').style.display = 'flex';
+            } else {
+                window.location.href = '/dashboard/personal';
+            }
+        }
+        
+        async function createTrip(e) {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('tripName').value,
+                expected_budget: document.getElementById('tripBudget').value
+            };
+            
+            const res = await fetch('/api/groups', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            const trip = await res.json();
+            
+            await fetch('/api/session', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ active_group_id: trip.id })
+            });
+            
+            window.location.href = '/dashboard/team';
+        }
+    </script>
+</body>
+</html>

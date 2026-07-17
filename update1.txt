@@ -1,0 +1,44 @@
+Context: PennyWise (aka SpendSmart AI) is a Flask + SQLite finance dashboard with a vanilla JS frontend, styled per the SpendSmart AI Hybrid Dashboard Guide (moss/paper palette, Space Grotesk + Inter + IBM Plex Mono, pill buttons, dense tables with circle icon badges). Core manual-entry, dashboard, export, and theme-toggle features are already working — do not break them.
+
+Work in this order. After each numbered step, run the app and confirm nothing above it broke before moving on.
+
+STEP 1 — ERROR SWEEP (do this first, before adding anything new)
+- Run the app end to end: login, add expense (manual + Quick Add + FAB), edit, delete, export CSV/JSON, toggle theme, view charts.
+- Fix every console error, every failed network request, and every Python traceback you hit along the way.
+- Check for: broken imports, unhandled exceptions in Flask routes (wrap DB calls in try/except and return proper error JSON instead of crashing), stale/duplicate event listeners in script.js, any leftover references to a JSON-file storage pattern that should be SQLite calls instead.
+- Confirm the SQLite schema matches what every route actually queries — no route should be reading/writing a column or table that doesn't exist.
+- Report back a short list of what was broken and what you fixed.
+
+STEP 2 — EXPENSE CONFIRMATION POPUP
+When an expense is successfully added (via manual form, Quick Add, or FAB), show a confirmation modal with amount (IBM Plex Mono, large), category (as the existing dot/tag badge style), date, and note if provided, plus Close and Edit/Undo actions. Style as a moss-toned card (18px radius, moss gradient or moss-soft tint), bouncy entrance (cubic-bezier(0.34,1.56,0.64,1), 300-400ms), respecting prefers-reduced-motion. Auto-dismiss after ~4s or on outside click.
+
+STEP 3 — RESPONSIVENESS (priority)
+Audit and fix phone (~375px), tablet (~768px), and desktop (~1024px+) — test real breakpoints, not just a resized browser window.
+- Sidebar: full nav desktop, collapsible/hamburger tablet, bottom nav bar phone
+- Metric cards: 3-4 across desktop, 2 across tablet, 1 across phone, no overflow
+- Dense tables: stacked/card view below ~600px, or controlled horizontal scroll with visible affordance — never silent clipping
+- Touch targets minimum 44x44px
+- The Step 2 modal must be fully usable on phone, not cut off or requiring zoom
+- No fixed-width/hardcoded px elements causing overflow at any target size
+- Check portrait and landscape
+
+STEP 4 — AI CHATBOX (currently missing)
+Build the fixed bottom-right expandable chat widget. Wire it to a `/api/chat` Flask route that:
+- Takes the user's question
+- Pulls relevant expense data from the database
+- Sends both to Groq with a system prompt instructing it to act as a personal finance insights assistant
+- Returns the response, strict JSON only from Groq where structured output is needed, wrapped in try/except with a graceful fallback message if the Groq call fails
+Keep conversation history client-side for the session. Load `GROQ_API_KEY` from `.env`, never hardcode it, never expose it to the frontend.
+
+STEP 5 — REMAINING MISSING FEATURES (build in this order, confirm each works before the next)
+5a. Receipt photo scanning: file upload (with `capture="environment"` for mobile camera), POST to a `/api/expenses/scan` route that sends the image to Groq for OCR/parsing (merchant, amount, date, line items), returns parsed data for user confirmation before saving — reuse the Step 2 popup pattern for this confirmation step.
+5b. Voice entry: browser SpeechRecognition API captures speech client-side, sends transcribed text to a `/api/expenses/voice` route, Groq parses into structured expense data, same confirm-before-save pattern.
+5c. Digital receipt archive page: grid/list of expenses with receipt images, click to view full-size with details, search/filter by merchant, date range, category.
+5d. Batch mode: multi-file upload, single `/api/expenses/batch` route, treat consecutive pages as one receipt when Groq's OCR suggests continuation.
+5e. Shareable summary card: "Generate Summary Card" button renders a styled card via html2canvas (CDN), downloadable as PNG.
+5f. 10-step onboarding carousel, shown once on first visit via a localStorage flag.
+5g. Haptic feedback via `navigator.vibrate()` on save/scan-complete for supported mobile browsers.
+
+Keep all Groq prompts strict — instruct the model to return only valid JSON matching the expense schema, no prose. Every Groq call gets a try/except fallback so a bad AI response never breaks the save flow.
+
+After each step, tell me explicitly what was fixed/added and flag anything you skipped or couldn't verify.

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header>
+    <h2>Trip Setup</h2>
+</header>
+
+<div class="form-card" style="max-width: 500px; margin: 0 auto;">
+    <p style="color: var(--slate); margin-bottom: 24px;">Create a new trip to track shared expenses with your team.</p>
+    
+    <form id="tripForm" onsubmit="createTrip(event)">
+        <div class="form-group">
+            <label>Trip name</label>
+            <input type="text" id="tripName" placeholder="Goa Trip 2026" required>
+        </div>
+        <div class="form-group">
+            <label>Expected total budget (₹)</label>
+            <input type="number" id="tripBudget" placeholder="25000" required step="0.01">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Create trip</button>
+    </form>
+</div>
+
+<script>
+async function createTrip(e) {
+    e.preventDefault();
+    const data = {
+        name: document.getElementById('tripName').value,
+        expected_budget: document.getElementById('tripBudget').value
+    };
+    
+    const res = await fetch('/api/groups', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    });
+    const trip = await res.json();
+    
+    const session = await api('/api/session');
+    await fetch('/api/session', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ 
+            name: session.name,
+            mode: 'team',
+            active_group_id: trip.id 
+        })
+    });
+    
+    window.location.href = '/dashboard/team';
+}
+</script>
+{% endblock %}
